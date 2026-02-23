@@ -1,0 +1,48 @@
+scenario: 管理員組織架構配置
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 建立部門
+    method: POST
+    path: /department
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      name: "研發部"
+    capture:
+      deptId: $.data.id
+    expect:
+      status: 200
+    db:
+      query: SELECT name FROM department WHERE id = {{deptId}}
+      expect:
+        name: "研發部"
+
+  - name: 建立角色並指派權限
+    method: POST
+    path: /role
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      name: "後端工程師"
+      description: "負責 API 開發"
+      is_admin: false
+      permission_id_arr: [1, 2]
+    capture:
+      roleId: $.db.id
+    expect:
+      status: 200
+    db:
+      query: SELECT name FROM role WHERE name = '後端工程師'
+      expect:
+        rows: 1

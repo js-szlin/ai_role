@@ -1,0 +1,47 @@
+scenario: [正向] 個人資料完善與頭像上傳流程
+
+steps:
+  - name: 用戶登入
+    method: POST
+    path: /auth/login
+    body:
+      account: "tester01"
+      password: "Password123!"
+    capture:
+      userToken: $.data.jwt_token
+      userId: $.data.id
+    expect:
+      status: 200
+
+  - name: 更新基本資料與工號
+    method: PUT
+    path: /profile
+    headers:
+      Authorization: Bearer {{userToken}}
+    body:
+      name: "更新後的我"
+      phone: "0955666777"
+      email: "new_email@example.com"
+      work_id: "W-999"
+    expect:
+      status: 200
+    db:
+      query: SELECT work_id FROM user WHERE id = {{userId}}
+      expect:
+        work_id: "W-999"
+
+  - name: 上傳個人頭像
+    method: POST
+    path: /profile/avatar
+    headers:
+      Authorization: Bearer {{userToken}}
+    files:
+      avatar: "src/test/resources/test-avatar.jpg"
+    expect:
+      status: 200
+      body:
+        $.data.avatar_url: isNotNull
+    db:
+      query: SELECT avatar FROM user WHERE id = {{userId}}
+      expect:
+        avatar: isNotNull

@@ -1,0 +1,49 @@
+scenario: [正向] 用戶註冊、驗證與首次登入流程
+
+steps:
+  - name: 提交註冊申請
+    method: POST
+    path: /auth/register
+    body:
+      account: "tester_flow_01"
+      name: "流程測試員"
+      email: "flow01@example.com"
+      password: "Password123!"
+      password_confirmation: "Password123!"
+      phone: "0911000111"
+    expect:
+      status: 200
+    db:
+      query: SELECT status FROM user WHERE account = 'tester_flow_01'
+      expect:
+        status: inactive
+
+  - name: 驗證信箱激活帳號
+    method: GET
+    path: /auth/email/verify
+    params:
+      email: "flow01@example.com"
+      token: "valid-verify-token"
+    expect:
+      status: 302
+    db:
+      query: SELECT status FROM user WHERE account = 'tester_flow_01'
+      expect:
+        status: active
+
+  - name: 激活後登入並獲取 Token
+    method: POST
+    path: /auth/login
+    body:
+      account: "tester_flow_01"
+      password: "Password123!"
+    capture:
+      userToken: $.data.jwt_token
+    expect:
+      status: 200
+      body:
+        $.data.status: active
+    redis:
+      key: "user:session:{{userToken}}"
+      expect:
+        exists: true

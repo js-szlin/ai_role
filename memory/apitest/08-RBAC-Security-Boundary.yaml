@@ -1,0 +1,39 @@
+scenario: [異常] 權限邊界測試 (一般用戶越權管理員功能)
+
+steps:
+  - name: 一般用戶登入
+    method: POST
+    path: /auth/login
+    body:
+      account: "normal_user"
+      password: "Password123!"
+    capture:
+      userToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 嘗試建立部門 (預期攔截)
+    method: POST
+    path: /department
+    headers:
+      Authorization: Bearer {{userToken}}
+    body:
+      name: "非法部門"
+    expect:
+      status: 403
+
+  - name: 嘗試查看角色列表 (預期攔截)
+    method: GET
+    path: /role
+    headers:
+      Authorization: Bearer {{userToken}}
+    expect:
+      status: 403
+
+  - name: 嘗試刪除其他用戶 (預期攔截)
+    method: DELETE
+    path: /user/1
+    headers:
+      Authorization: Bearer {{userToken}}
+    expect:
+      status: 403

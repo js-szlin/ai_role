@@ -187,7 +187,7 @@ variables.put("name", user.getName());
 variables.put("account", user.getAccount());
 variables.put("email", user.getEmail());
 variables.put("phone", user.getPhone());
-variables.put("registerTime", LocalDateTime.now().format(formatter));
+variables.put("registerTime", ZonedDateTime.now().format(formatter));
 
 emailService.sendTemplateEmail(
     user.getEmail(), 
@@ -236,7 +236,7 @@ emailService.sendTemplateEmail(
 - **欄位**: 使用 camelCase，避免縮寫
   ```java
   private String jwtToken;     // ✅ 正確
-  private LocalDateTime expiredAt;  // ✅ 正確
+  private ZonedDateTime expiredAt;  // ✅ 正確
   private Long expireTime;     // ✅ 正確
   ```
 - **方法**: 使用 camelCase，Repository 方法用 `getBy` 前綴
@@ -349,7 +349,7 @@ emailService.sendTemplateEmail(
 - **第三方庫**: Spring、Jakarta 等框架庫
 - **項目內部**: 按 package 字母順序排列
   ```java
-  import java.time.LocalDateTime;
+  import java.time.ZonedDateTime;
   import java.util.Map;
   
   import org.springframework.stereotype.Service;

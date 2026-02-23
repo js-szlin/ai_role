@@ -1,0 +1,60 @@
+scenario: 登入流程
+
+steps:
+  - name: 登入
+    method: POST
+    path: /api/user-system/auth/login
+    body:
+      account: adminuser
+      password: "password123"
+    capture:
+      token: $.data.token
+    expect:
+      status: 200
+      body:
+        $.data.token: isNotNull
+    db:
+      query: SELECT status FROM user WHERE account = 'adminuser'
+      expect:
+        status: active
+
+  - parallel:
+    - name: 取得 profile
+      method: GET
+      path: /api/user-system/profile
+      headers:
+        Authorization: Bearer {{token}}
+      expect:
+        status: 200
+        body:
+          $.data.account: adminuser
+      db:
+        query: SELECT * FROM user WHERE account = 'adminuser'
+        expect:
+          rows: 1
+    - name: 取得 profile1
+      method: GET
+      path: /api/user-system/profile
+      headers:
+        Authorization: Bearer {{token}}
+      expect:
+        status: 200
+        body:
+          $.data.account: adminuser
+      db:
+        query: SELECT * FROM user WHERE account = 'adminuser'
+        expect:
+          rows: 1
+    - name: 取得 profile2
+      method: GET
+      path: /api/user-system/profile
+      headers:
+        Authorization: Bearer {{token}}
+      expect:
+        status: 200
+        body:
+          $.data.account: adminuser
+      db:
+        query: SELECT * FROM user WHERE account = 'adminuser'
+        expect:
+          rows: 1

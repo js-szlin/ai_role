@@ -1,0 +1,60 @@
+scenario: [管理] 完整的組織架構與人員部署流程
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 建立全新部門
+    method: POST
+    path: /department
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      name: "雲端事業部"
+    capture:
+      deptId: $.data.id
+    expect:
+      status: 200
+
+  - name: 建立專屬角色
+    method: POST
+    path: /role
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      name: "雲端架構師"
+      is_admin: false
+      permission_id_arr: [1, 5, 10]
+    capture:
+      roleId: $.data.id
+    expect:
+      status: 200
+
+  - name: 指派人員至新部門與角色
+    method: POST
+    path: /user
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      account: "arch_001"
+      name: "李雲端"
+      email: "arch01@example.com"
+      password: "Password123!"
+      password_confirmation: "Password123!"
+      department_id: {{deptId}}
+      role_id_arr: [{{roleId}}]
+      status: "active"
+    expect:
+      status: 200
+    db:
+      query: SELECT department_id FROM user WHERE account = 'arch_001'
+      expect:
+        department_id: {{deptId}}

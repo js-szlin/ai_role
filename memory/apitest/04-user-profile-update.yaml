@@ -1,0 +1,54 @@
+scenario: 個人資料維護流程
+
+steps:
+  - name: 使用者登入
+    method: POST
+    path: /auth/login
+    body:
+      account: "tester01"
+      password: "Password123!"
+    capture:
+      userToken: $.data.jwt_token
+      userId: $.data.id
+    expect:
+      status: 200
+
+  - name: 更新個人資料
+    method: PUT
+    path: /profile
+    headers:
+      Authorization: Bearer {{userToken}}
+    body:
+      name: "測試員-已改名"
+      phone: "0911222333"
+      email: "updated@example.com"
+    expect:
+      status: 200
+    db:
+      query: SELECT name FROM user WHERE id = {{userId}}
+      expect:
+        name: "測試員-已改名"
+
+  - name: 修改密碼
+    method: PUT
+    path: /profile/password
+    headers:
+      Authorization: Bearer {{userToken}}
+    body:
+      old_password: "Password123!"
+      new_password: "NewPassword123!"
+      new_password_confirmation: "NewPassword123!"
+    expect:
+      status: 200
+
+  - name: 登出
+    method: POST
+    path: /auth/logout
+    headers:
+      Authorization: Bearer {{userToken}}
+    expect:
+      status: 200
+    redis:
+      key: "user:session:{{userToken}}"
+      expect:
+        exists: false

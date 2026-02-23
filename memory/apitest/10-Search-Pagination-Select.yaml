@@ -1,0 +1,61 @@
+scenario: [正向] 用戶搜尋、篩選與分頁功能測試
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 查詢所有使用者並分頁
+    method: GET
+    path: /user
+    params:
+      page: 1
+      size: 5
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+      body:
+        $.data: isArray
+        $.totalCount: isNumber
+
+  - name: 透過角色篩選使用者
+    method: GET
+    path: /user
+    params:
+      roleId: 2
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+      body:
+        $.data: isArray
+
+  - name: 關鍵字搜尋測試
+    method: GET
+    path: /user
+    params:
+      keyword: "admin"
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+      body:
+        $.data: isArray
+
+  - name: 獲取下拉選單清單
+    method: GET
+    path: /user/select
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+      body:
+        $.data: isArray

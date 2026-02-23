@@ -1,0 +1,29 @@
+scenario: 文件上传测试
+
+steps:
+  # 先登入获取 token
+  - name: 登入
+    method: POST
+    path: /api/user-system/auth/login
+    body:
+      account: adminuser
+      password: password123
+    capture:
+      token: $.data.token
+    expect:
+      status: 200
+      body:
+        $.data.token: isNotNull
+
+  # 上传单个文件
+  - name: 上传用户头像
+    method: POST
+    path: /api/user-system/profile/avatar
+    headers:
+      Authorization: Bearer {{token}}
+    files:
+      avatar: "uploads/avatar.jpg"  # 相对于项目根目录的文件路径
+    expect:
+      status: 200
+      body:
+        $.data.avatar_url: isNotNull

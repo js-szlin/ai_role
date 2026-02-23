@@ -1,0 +1,37 @@
+scenario: [異常] 數據關聯約束與衝突測試
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 建立重複名稱的部門 (預期失敗)
+    method: POST
+    path: /department
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      name: "研發部" # 假設已存在
+    expect:
+      status: 400
+      body:
+        $.message: department_name_exists
+
+  - name: 嘗試刪除已有員工的部門 (預期攔截)
+    method: DELETE
+    path: /department/1 # 假設 ID 1 是研發部且有員工
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 400
+    db:
+      query: SELECT count(*) FROM department WHERE id = 1
+      expect:
+        count: 1 # 部門應仍然存在

@@ -23,10 +23,10 @@
 項目採用 MapStruct 進行 DTO 轉換，Mapper 的存放位置遵循「服務目標對象」原則：
 
 1. **Request Mapper** (Request -> DTO):
-   - **存放位置**: `controller/request/`。
+   - **存放位置**: `controller/converter/`。
    - **職責**: 服務於 Request 的轉換。
 2. **DTO Mapper** (DTO -> Model 或其他):
-   - **存放位置**: `command/service/dto/`。
+   - **存放位置**: `command/converter/`。
    - **職責**: 服務於 DTO 的數據流轉。
 3. **原則**: Mapper 介面應與其映射的**目標對象 (Target Object)** 位於同一個包 (Package) 中。
 
@@ -40,6 +40,7 @@
 ├── command/              # 寫入職責
 │   ├── service/         # 接口與實作 (impl/)
 │   ├── model/          # 數據庫模型
+│   ├── converter/      # MapStruct的映射
 │   ├── repo/           # 數據倉庫 (Interface 與 impl/)
 │   └── mapper/          # MyBatis Mapper 介面 (XML 位於 resources)
 ├── query/                # 讀取職責
@@ -47,6 +48,7 @@
 │   └── mapper/          # QueryMapper 介面 (XML 位於 resources)
 └── controller/           # 接口層
     ├── request/         # 請求 DTO
+    ├── converter/       # MapStruct的映射
     ├── response/        # 響應 DTO (由 Controller 轉換)
     └── swagger/         # 自定義 Swagger 響應註解
 ```
@@ -60,6 +62,7 @@
 - **Command Service**: `XxxCommand` / `XxxCommandImpl`
 - **Repository**: `XxxRepo` / `XxxRepoImpl`
 - **Mapper**: `XxxMapper` (寫入) / `XxxQueryMapper` (讀取)
+- **converter**: `XxxConverter`
 - **Model**: `XxxModel` (數據庫) / `XxxReadModel` (查詢) / `XxxResponse` (輸出)
 
 ### JSON 與 欄位

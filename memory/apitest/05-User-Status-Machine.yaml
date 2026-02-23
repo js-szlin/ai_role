@@ -1,0 +1,57 @@
+scenario: [業務] 用戶狀態控制與登入攔截測試
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 凍結指定用戶
+    method: PUT
+    path: /user/2/status # 假設 ID 2 是測試目標
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      status: "suspend"
+    expect:
+      status: 200
+    db:
+      query: SELECT status FROM user WHERE id = 2
+      expect:
+        status: suspend
+
+  - name: 被凍結用戶嘗試登入 (預期攔截)
+    method: POST
+    path: /auth/login
+    body:
+      account: "user_to_suspend" # 對應 ID 2 的帳號
+      password: "Password123!"
+    expect:
+      status: 403
+      body:
+        $.message: account_suspended
+
+  - name: 重新啟用用戶
+    method: PUT
+    path: /user/2/status
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      status: "active"
+    expect:
+      status: 200
+
+  - name: 用戶恢復登入能力
+    method: POST
+    path: /auth/login
+    body:
+      account: "user_to_suspend"
+      password: "Password123!"
+    expect:
+      status: 200

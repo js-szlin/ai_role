@@ -1,0 +1,47 @@
+scenario: 用戶註冊與激活流程
+
+steps:
+  - name: 註冊新帳號
+    method: POST
+    path: /auth/register
+    body:
+      account: "newuser123"
+      name: "New User"
+      email: "newuser@example.com"
+      password: "Password123!"
+      password_confirmation: "Password123!"
+      phone: "0900111222"
+    expect:
+      status: 200
+    db:
+      query: SELECT status FROM user WHERE account = 'newuser123'
+      expect:
+        rows: 1
+        status: inactive
+
+  - name: 驗證信箱 (模擬激活)
+    method: GET
+    path: /auth/email/verify
+    params:
+      email: "newuser@example.com"
+      token: "mock-verification-token"
+    expect:
+      status: 302
+    db:
+      query: SELECT status FROM user WHERE account = 'newuser123'
+      expect:
+        status: active
+
+  - name: 激活後登入
+    method: POST
+    path: /auth/login
+    body:
+      account: "newuser123"
+      password: "Password123!"
+    capture:
+      userToken: $.data.jwt_token
+    expect:
+      status: 200
+      body:
+        $.data.account: newuser123
+        $.data.status: active

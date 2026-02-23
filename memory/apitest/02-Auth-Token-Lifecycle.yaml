@@ -1,0 +1,41 @@
+scenario: [安全] 登入、登出與無效 Token 存取測試
+
+steps:
+  - name: 使用者登入
+    method: POST
+    path: /auth/login
+    body:
+      account: "admin"
+      password: "password123"
+    capture:
+      token: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 使用有效 Token 存取資源
+    method: GET
+    path: /profile
+    headers:
+      Authorization: Bearer {{token}}
+    expect:
+      status: 200
+
+  - name: 執行登出動作
+    method: POST
+    path: /auth/logout
+    headers:
+      Authorization: Bearer {{token}}
+    expect:
+      status: 200
+    redis:
+      key: "user:session:{{token}}"
+      expect:
+        exists: false
+
+  - name: 使用已失效 Token 再次存取 (預期失敗)
+    method: GET
+    path: /profile
+    headers:
+      Authorization: Bearer {{token}}
+    expect:
+      status: 401

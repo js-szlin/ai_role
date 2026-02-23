@@ -1,0 +1,58 @@
+scenario: 管理員用戶管理流程
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 手動建立使用者
+    method: POST
+    path: /user
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      account: "staff001"
+      name: "員工001"
+      email: "staff001@example.com"
+      password: "Password123!"
+      password_confirmation: "Password123!"
+      department_id: 1
+      role_id_arr: [2]
+      status: "active"
+    capture:
+      targetUserId: $.db.id
+    expect:
+      status: 200
+
+  - name: 停用使用者
+    method: PUT
+    path: /user/{{targetUserId}}/status
+    headers:
+      Authorization: Bearer {{adminToken}}
+    body:
+      status: "suspend"
+    expect:
+      status: 200
+    db:
+      query: SELECT status FROM user WHERE id = {{targetUserId}}
+      expect:
+        status: suspend
+
+  - name: 刪除使用者
+    method: DELETE
+    path: /user/{{targetUserId}}
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+    db:
+      query: SELECT deleted_at FROM user WHERE id = {{targetUserId}}
+      expect:
+        deleted_at: isNotNull

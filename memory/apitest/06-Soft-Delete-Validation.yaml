@@ -1,0 +1,44 @@
+scenario: [管理] 用戶軟刪除與資料完整性驗證
+
+steps:
+  - name: 管理員登入
+    method: POST
+    path: /auth/login
+    body:
+      account: admin
+      password: "password123"
+    capture:
+      adminToken: $.data.jwt_token
+    expect:
+      status: 200
+
+  - name: 執行軟刪除
+    method: DELETE
+    path: /user/5
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+    db:
+      query: SELECT deleted_at FROM user WHERE id = 5
+      expect:
+        deleted_at: isNotNull
+
+  - name: 驗證已刪除用戶不在下拉選單中
+    method: GET
+    path: /user/select
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 200
+      body:
+        $.data:
+          - $.id: "!eq 5" # 偽代碼，表達排除邏輯
+
+  - name: 嘗試獲取已刪除用戶詳情 (預期失敗)
+    method: GET
+    path: /user/5
+    headers:
+      Authorization: Bearer {{adminToken}}
+    expect:
+      status: 404
